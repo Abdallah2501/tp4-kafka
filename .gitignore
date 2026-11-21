@@ -1,0 +1,6 @@
+*.tgz*
+kafka_*/
+.run/
+target/
+*.log
+.idea/
