@@ -1,0 +1,29 @@
+server:
+  address: 127.0.0.1
+spring:
+  cloud:
+    function:
+      definition: generate;receive;countPages
+    stream:
+      bindings:
+        generate-out-0:
+          destination: visits
+          binder: kafka
+        receive-in-0:
+          destination: visits
+          group: journal
+          binder: kafka
+        countPages-in-0:
+          destination: visits
+      poller:
+        fixed-delay: 1000
+      kafka:
+        binder:
+          brokers: 127.0.0.1:9092
+        streams:
+          binder:
+            brokers: 127.0.0.1:9092
+            applicationId: visites-tp4
+            configuration:
+              commit.interval.ms: 500
+              state.dir: .run/streams
