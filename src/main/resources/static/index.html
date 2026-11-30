@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visites en direct</title>
+<style>
+body{margin:8vh auto;padding:0 5%;max-width:930px;background:#101724;color:#eff4fa;font:16px system-ui}
+header,section{display:flex;justify-content:space-between;gap:16px;align-items:center}
+header{font:600 13px monospace;letter-spacing:1px;color:#9daec6}
+h1{font-size:clamp(32px,6vw,54px);letter-spacing:-.05em;margin-bottom:0}
+p{color:#afbed1;margin:10px 0 28px}
+article{background:#1b273a;flex:1;padding:22px;border-radius:16px;color:#55e2bf}
+article+article{color:#ffb766}
+b{display:block;font-size:44px;margin:8px 0}
+button{background:transparent;color:inherit;border:1px solid;border-radius:24px;padding:9px 14px;cursor:pointer}
+button:hover{background:#ffffff10}
+canvas{width:100%;margin:22px 0;border-radius:16px;height:300px}
+</style>
+<header>TP 04 / KAFKA STREAMS <span id="status">Connexion…</span></header>
+<h1>Visites en direct</h1>
+<p>Les compteurs repartent à zéro toutes les 10 secondes. Le simulateur génère une visite par seconde.</p>
+<section>
+<article>Page P1<b id="P1">—</b><button onclick="publish('P1')">+ Visite P1</button></article>
+<article>Page P2<b id="P2">—</b><button onclick="publish('P2')">+ Visite P2</button></article>
+</section>
+<canvas id="chart" height="300" width="930" aria-label="Évolution des visites par page"></canvas>
+<output id="message"></output>
+<script src="/smoothie.js"></script>
+<script>
+const graph=new SmoothieChart({responsive:true,minValue:0,maxValueScale:1.15,millisPerPixel:65,
+ grid:{fillStyle:'#162134',strokeStyle:'#2b3850',millisPerLine:10000},labels:{precision:0},
+ timestampFormatter:SmoothieChart.timeFormatter})
+const series={P1:new TimeSeries(),P2:new TimeSeries()}
+for(const page in series) graph.addTimeSeries(series[page],{lineWidth:3,strokeStyle:page==='P1'?'#55e2bf':'#ffb766'})
+graph.streamTo(document.querySelector('canvas'),1000)
+const events=new EventSource('/analytics')
+events.onmessage=e=>{
+ document.querySelector('#status').textContent='● En direct'
+ const counts=JSON.parse(e.data)
+ for(const page in series){
+  document.getElementById(page).textContent=counts[page]
+  series[page].append(Date.now(),counts[page])
+ }
+}
+events.onerror=()=>document.querySelector('#status').textContent='Reconnexion…'
+async function publish(page){
+ try{
+  const res=await fetch('/publish/'+page,{method:'POST'})
+  if(!res.ok) throw Error()
+  document.querySelector('output').textContent='Visite envoyée sur '+page
+ }catch{document.querySelector('output').textContent='Envoi impossible'}
+}
+</script>
+</html>
